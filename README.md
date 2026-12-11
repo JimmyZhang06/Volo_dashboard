@@ -26,7 +26,36 @@ npm run dev
 
 打开 [http://127.0.0.1:3000/analytics/](http://127.0.0.1:3000/analytics/)。
 
-## 部署
+## 自有服务器部署
+
+### Docker Compose
+
+在装有 Docker Engine 28 或更新版本及 Compose 插件的服务器上，从 GitHub 拉取本仓库。首次部署时，以仅当前用户可读写的权限创建配置文件。
+
+```bash
+(umask 077 && cp -n .env.example .env.server)
+```
+
+在 `.env.server` 填入上表中的 PostHog 地址和只读密钥。确认只从本机、SSH 隧道或受保护的代理访问后，设置 `ANALYTICS_PRIVATE_ACCESS=true`，再启动服务。
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+容器端口发布到服务器的 `127.0.0.1:3000`。个人访问可以在自己的电脑上建立 SSH 隧道，再打开 [http://127.0.0.1:3000/analytics/](http://127.0.0.1:3000/analytics/)。
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 user@your-server
+```
+
+团队访问可将已有的 HTTPS 反向代理指向 `http://127.0.0.1:3000`，在代理上对整个站点启用访问验证，包括 `/api/analytics/`。应用的环境开关只负责启用取数，访问限制由部署入口实施。
+
+`.env.server` 只在容器启动时加载。Git 和 Docker 构建上下文均排除该文件。更新代码后重新运行 `docker compose up -d --build`。
+
+### 直接运行 Node.js
+
+也可在服务器上把配置填入 `.env.local`，然后运行以下命令。
 
 ```bash
 npm ci
@@ -35,9 +64,7 @@ npm run build
 npm start
 ```
 
-`npm start` 默认监听本机回环地址。团队访问时，可在同一台主机上通过 HTTPS 反向代理提供受保护的入口，也可使用限制访客访问的 Next.js 托管平台。先保护页面及 `/api/analytics/` 的访问路径，再在部署端设置 `ANALYTICS_PRIVATE_ACCESS=true`。这个开关由部署者确认入口已受保护，应用依赖部署入口实施访问控制。
-
-把 PostHog 密钥设置为部署平台的服务端 Secret。本地 `.env.local` 已被 Git 忽略。GitHub Pages 仅支持静态站点，运行此看板需要能执行 Next.js 服务端路由的环境。
+`npm start` 默认监听 `127.0.0.1:3000`，可复用上述 SSH 隧道或反向代理。
 
 ## 数据口径
 
